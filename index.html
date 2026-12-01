@@ -138,6 +138,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .owner-dl dd { margin: 0; }
 .owner-bio { margin: 0 0 12px; font-size: 13px; line-height: 1.8; text-align: left; }
 .owner-insta { display: inline-block; text-decoration: none; }
+.season-btn { background: linear-gradient(135deg, #fff3c4, #f2c14e); border: 2px solid #b8893f; box-shadow: 0 0 0 3px rgba(242,193,78,.35); }
+.season-btn .num { background: #7a1f2b; color: #fff; }
+.season-note { text-align: center; line-height: 1.7; }
 .pick.special { border: 1.5px dashed var(--brass, #b8893f); }
 .recipe { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 14.5px; }
 .recipe li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dotted var(--line); padding-block: 2px; }
@@ -1150,6 +1153,40 @@ const NOMI_LIST = [
   ['モクテル（ノンアルコールカクテル）', ['ピーチ：ファジーネーブル・ピーチウーロン・ピーチミルク・ピーチバック・ピーチトニック・ピーチコーク', 'カシス：カシスオレンジ・カシスウーロン・カシスミルク・カシスバック・カシストニック・カシスコーク', 'カルピスコーク・ざくろバック・ライムバック', 'レモネード・レモントニック・レモンコーク', 'ライムネード・ライムトニック・ライムコーク']],
   ['ソフトドリンク', ['オレンジ・ジンジャーエール・コーラ・ミルク・緑茶・烏龍茶']]
 ];
+/* =========================================================
+   生誕祭期間限定（12月4日〜12月13日 日本時間）
+   期間外は、ボタンも結果も表示されない
+   ========================================================= */
+const SEASON = { from: '2026-12-04', to: '2026-12-13' };
+function seasonActive(now = new Date()) {
+  const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return d >= SEASON.from && d <= SEASON.to;
+}
+const SEASON_MENU = [
+  { t: '1本', p: '¥15,000' }, { t: '2本', p: '¥28,000' }, { t: '3本', p: '¥41,000' }, { t: '4本', p: '¥52,000' }, { t: '5本', p: '¥59,000' }
+];
+function seasonHtml() {
+  return `<button class="choice season-btn" type="button" id="s-select"><span class="num" aria-hidden="true">★</span><span>生誕祭期間限定 店主のセレクト<small>今だけの、店主おすすめの一本を見る</small></span></button>
+      <button class="choice season-btn" type="button" id="s-drink"><span class="num" aria-hidden="true">★</span><span>今しか飲めないお酒が飲みたい<small>生誕祭限定のオリシャンを見る</small></span></button>
+`;
+}
+function renderSeasonal() {
+  card.innerHTML = `
+    <span class="stage">生誕祭限定</span>
+    <h2 class="ask">生誕祭限定オリシャン</h2>
+    <p class="small">開催期間：12月4日（金）〜12月13日（日）</p>
+    <section class="menu-grp"><h3 class="menu-h">オリシャン（來人オリジナルシャンパン）</h3>
+      <p class="small">パンくんと忘年会しませんか？</p>
+      ${SEASON_MENU.map(m => `<div class="menu-row"><span class="menu-n">${esc(m.t)}</span><span class="menu-p">${esc(m.p)}</span></div>`).join('')}
+    </section>
+    <section class="notice season-note"><b>3本ご注文で、別注レア目印チャームをプレゼント</b><br>目印チャーム付き限定、40個。なくなり次第終了です。</section>
+    <p class="notice pay"><b>お支払い方法</b><span>現金のみ</span></p>
+    <div class="row">
+      <button class="btn" type="button" id="s-home">最初に戻る</button>
+    </div>`;
+  $('#s-home').onclick = () => { mode = null; answers = {}; idx = 0; render(); toTop(); };
+  toTop();
+}
 function renderNomi() {
   card.innerHTML = `
     <span class="stage">飲み放題</span>
@@ -1298,6 +1335,7 @@ function renderStart() {
     <span class="stage">はじめに</span>
     <h2 class="ask">どの方法で、今夜の一杯を選びますか？</h2>
     <div class="choices">
+      ${seasonActive() ? seasonHtml() : ''}
       <button class="choice mode" type="button" id="mode-pref" data-m="pref"><span class="num" aria-hidden="true">A</span><span>好みから選ぶ<small>味、強さ、ベースのお酒、炭酸などを具体的に選びます。飲みたいものがある程度決まっている方に。</small></span></button>
       <button class="choice mode" type="button" id="mode-persona" data-m="persona"><span class="num" aria-hidden="true">B</span><span>性格から選ぶ<small>休日の過ごし方や好きな季節など、お酒と関係ない質問からタイプを診断します。質問は毎回ランダムに入れ替わるので、みんなで何度でも遊べます。</small></span></button>
       <button class="choice mode" type="button" id="mode-whisky" data-m="whisky"><span class="num" aria-hidden="true">C</span><span>ウイスキーから選ぶ<small>ウイスキーが飲みたい方に。味の濃さ、甘さ、香り、飲み方などから、当店のウイスキーをご案内します。</small></span></button>
@@ -1309,6 +1347,7 @@ function renderStart() {
   $('#wmenu-btn').onclick = renderWhiskyMenu;
   $('#soft-btn').onclick = () => renderSoft();
   $('#nomi-btn').onclick = renderNomi;
+  if (seasonActive()) { $('#s-select').onclick = renderSeasonal; $('#s-drink').onclick = renderSeasonal; }
 }
 function startMode(m) { mode = m; answers = {}; idx = 0; if (m === 'persona') personaSet = pickPersonaSet(); render(); toTop(); }
 function render() {
