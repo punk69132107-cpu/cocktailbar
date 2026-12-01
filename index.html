@@ -1157,7 +1157,7 @@ const NOMI_LIST = [
    生誕祭期間限定（12月4日〜12月13日 日本時間）
    期間外は、ボタンも結果も表示されない
    ========================================================= */
-const SEASON = { from: '2026-12-04', to: '2026-12-13' };
+const SEASON = { from: '2026-12-02', to: '2026-12-13' }; // 前祝いのため12月2日から表示
 function seasonActive(now = new Date()) {
   const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
   return d >= SEASON.from && d <= SEASON.to;
